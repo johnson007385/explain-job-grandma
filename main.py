@@ -15,20 +15,38 @@ every run, using only the Python standard library.
 """
 
 import os
+from pathlib import Path
 
 LINE = (
     "Grandma, I design phone apps, moving buttons so you don't "
     "accidentally buy a sofa when you meant to say hello."
 )
 
+MAX_WORDS = 25
+
+
+def validate(line: str) -> None:
+    """Fail loudly if an edit ever breaks the contest rules.
+
+    The entry must stay a single sentence of at most MAX_WORDS words on
+    one line; catching a violation here beats silently writing an
+    invalid entry.
+    """
+    if "\n" in line or line != line.strip():
+        raise ValueError("entry must be one trimmed line")
+    if len(line.split()) > MAX_WORDS:
+        raise ValueError(f"entry exceeds {MAX_WORDS} words")
+    if not line.endswith((".", "!", "?")) or sum(
+        line.count(mark) for mark in ".!?"
+    ) != 1:
+        raise ValueError("entry must be exactly one sentence")
+
 
 def main() -> None:
-    out = os.environ.get("ENTRY_OUTPUT", "/output/entry.txt")
-    parent = os.path.dirname(out)
-    if parent:
-        os.makedirs(parent, exist_ok=True)
-    with open(out, "w", encoding="utf-8") as fh:
-        fh.write(LINE + "\n")
+    validate(LINE)
+    out = Path(os.environ.get("ENTRY_OUTPUT", "/output/entry.txt"))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(LINE + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
